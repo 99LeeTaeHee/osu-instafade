@@ -86,6 +86,9 @@ jobs:
             "### 받는 법",
             "아래 **Assets** 의 ``osu-Instafade-by-LTH.exe`` 를 받아 실행하세요. 설치 필요 없음 · Windows 10/11 (64비트)", "",
             "처음 실행할 때 ""Windows의 PC 보호"" 창이 뜨면 **[추가 정보] → [실행]**", "",
+            "### Download",
+            "Get ``osu-Instafade-by-LTH.exe`` from **Assets** below and run it. No installation needed · Windows 10/11 (64-bit)", "",
+            "If Windows shows a ""Windows protected your PC"" warning, click **More info** → **Run anyway**.", "",
             "SHA-256: ``$hash``"
           ) -join "`n"
           Set-Content notes.md $body -Encoding utf8

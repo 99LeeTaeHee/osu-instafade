@@ -34,7 +34,7 @@ internal sealed class ImageResolver
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                _warnings.Add($"그림을 읽을 수 없어 건너뜀: {c}");
+                _warnings.Add(L.T($"그림을 읽을 수 없어 건너뜀: {c}", $"Skipped an unreadable image: {c}"));
                 continue;
             }
             bool hd = c.EndsWith("@2x.png", StringComparison.OrdinalIgnoreCase);

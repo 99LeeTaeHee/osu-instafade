@@ -285,6 +285,23 @@ public class EngineTests
         Assert.Contains("이미", ex.Message);
     }
 
+    [Fact] // 9-2. 언어를 영어로 바꾸면 안내 문구도 영어, 결과 스킨은 동일
+    public void EnglishMessages()
+    {
+        using var s = new FakeSkin().Standard();
+        string osk = s.WriteOsk();
+        L.Current = AppLanguage.English;
+        try
+        {
+            var first = InstafadeEngine.Run(osk, new InstafadeOptions());
+            Assert.Contains(first.Analysis.Warnings, w => w.Contains("skin.ini is missing"));
+            AssertInstafaded(Out.ReadOsk(first.OutputPath));
+            var ex = Assert.Throws<InstafadeException>(() => InstafadeEngine.Run(first.OutputPath, new InstafadeOptions()));
+            Assert.Contains("already has instafade", ex.Message);
+        }
+        finally { L.Current = AppLanguage.Korean; }
+    }
+
     [Theory] // 10. HitCircleOverlayAboveNumber 에 따라 겹치는 순서
     [InlineData(1, 255, 0)]
     [InlineData(0, 0, 255)]

@@ -43,11 +43,11 @@ public sealed class RgbaImage
         var decoder = BitmapDecoder.Create(ms,
             BitmapCreateOptions.PreservePixelFormat | BitmapCreateOptions.IgnoreColorProfile,
             BitmapCacheOption.OnLoad);
-        if (decoder.Frames.Count == 0) throw new InvalidDataException("이미지 프레임이 없습니다.");
+        if (decoder.Frames.Count == 0) throw new InvalidDataException(L.T("이미지 프레임이 없습니다.", "The image has no frames."));
         BitmapSource frame = decoder.Frames[0];
         int w = frame.PixelWidth, h = frame.PixelHeight;
         if (w <= 0 || h <= 0 || w > MaxDimension || h > MaxDimension)
-            throw new InvalidDataException($"이미지 크기가 비정상입니다 ({w}x{h}).");
+            throw new InvalidDataException(L.T($"이미지 크기가 비정상입니다 ({w}x{h}).", $"Invalid image size ({w}x{h})."));
         return FromBitmapSource(frame);
     }
 

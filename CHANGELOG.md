@@ -12,6 +12,15 @@
 
 문서만 바뀐 경우에는 새 릴리스를 만들지 않습니다.
 
+## [1.2.0] - 2026-12-11
+### 추가
+- **언어 선택 (한국어 / English)**: 창 오른쪽 위에서 바꾸면 바로 적용되고, 다음 실행 때도 기억함
+  - 처음에는 Windows 언어에 맞춰 자동으로 고름 (한국어면 한국어, 그 밖에는 영어)
+
+### Added
+- **Language selection (한국어 / English)**: switch at the top right of the window. Your choice is remembered.
+  - On first launch, the language follows Windows (Korean on Korean Windows, English everywhere else)
+
 ## [1.1.1] - 2026-11-28
 ### 수정
 - skin.ini 값 뒤에 붙은 주석(`HitCirclePrefix: default // 숫자` 등)을 osu! 와 같이 무시
@@ -36,6 +45,7 @@
 - 고급 설정: 숫자 표시 끄기, 서클 색 선택, 콤보 카운터 자동 복구, 히트 라이팅 끄기, 저장 위치
 - 고화질(@2x)·일반 화질, 움직이는 테두리, 슬라이더 시작 원, 하위 폴더 숫자, 그림 없는 스킨, 한국어 skin.ini 대응
 
+[1.2.0]: https://github.com/99LeeTaeHee/osu-instafade/releases/tag/v1.2.0
 [1.1.1]: https://github.com/99LeeTaeHee/osu-instafade/releases/tag/v1.1.1
 [1.1.0]: https://github.com/99LeeTaeHee/osu-instafade/releases/tag/v1.1.0
 [1.0.0]: https://github.com/99LeeTaeHee/osu-instafade/releases/tag/v1.0.0

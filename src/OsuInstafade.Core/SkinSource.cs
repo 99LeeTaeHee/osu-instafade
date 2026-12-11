@@ -38,7 +38,7 @@ public sealed class SkinSource : IDisposable
         path = Path.GetFullPath(path.Trim().Trim('"'));
         if (Directory.Exists(path)) return OpenFolder(path);
         if (File.Exists(path)) return OpenArchive(path);
-        throw new InstafadeException("스킨 파일이나 폴더를 찾을 수 없습니다.", path);
+        throw new InstafadeException(L.T("스킨 파일이나 폴더를 찾을 수 없습니다.", "Could not find the skin file or folder."), path);
     }
 
     private static SkinSource OpenFolder(string folder)
@@ -60,11 +60,11 @@ public sealed class SkinSource : IDisposable
             src.Add(rel, () =>
             {
                 var len = new FileInfo(full).Length;
-                if (len > MaxFileSize) throw new InstafadeException("스킨 안에 너무 큰 파일이 있습니다.", rel);
+                if (len > MaxFileSize) throw new InstafadeException(L.T("스킨 안에 너무 큰 파일이 있습니다.", "The skin contains a file that is too large."), rel);
                 return File.ReadAllBytes(full);
             });
         }
-        if (src._order.Count == 0) throw new InstafadeException("폴더가 비어 있습니다.", folder);
+        if (src._order.Count == 0) throw new InstafadeException(L.T("폴더가 비어 있습니다.", "The folder is empty."), folder);
         return src;
     }
 
@@ -79,7 +79,7 @@ public sealed class SkinSource : IDisposable
         }
         catch (InvalidDataException)
         {
-            throw new InstafadeException("올바른 .osk(압축) 파일이 아닙니다.", file);
+            throw new InstafadeException(L.T("올바른 .osk(압축) 파일이 아닙니다.", "This is not a valid .osk (zip) file."), file);
         }
         var src = new SkinSource(file, true, Path.GetFileNameWithoutExtension(file), zip, fs);
 
@@ -111,14 +111,14 @@ public sealed class SkinSource : IDisposable
             string rel = n;
             src.Add(n, () =>
             {
-                if (entry.Length > MaxFileSize) throw new InstafadeException("스킨 안에 너무 큰 파일이 있습니다.", rel);
+                if (entry.Length > MaxFileSize) throw new InstafadeException(L.T("스킨 안에 너무 큰 파일이 있습니다.", "The skin contains a file that is too large."), rel);
                 using var s = entry.Open();
                 using var ms = new MemoryStream((int)Math.Max(0, Math.Min(entry.Length, int.MaxValue)));
                 s.CopyTo(ms);
                 return ms.ToArray();
             });
         }
-        if (src._order.Count == 0) throw new InstafadeException(".osk 파일 안에 아무것도 없습니다.", file);
+        if (src._order.Count == 0) throw new InstafadeException(L.T(".osk 파일 안에 아무것도 없습니다.", "The .osk file is empty."), file);
         return src;
     }
 

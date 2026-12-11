@@ -77,20 +77,20 @@ public static class InstafadeEngine
     public static InstafadeResult Run(string path, InstafadeOptions options, IProgress<string>? progress = null)
         => Sta.Run(() =>
         {
-            progress?.Report("스킨을 읽는 중…");
+            progress?.Report(L.T("스킨을 읽는 중…", "Reading the skin…"));
             using var src = SkinSource.Open(path);
             var b = Build(src, options, full: true, progress);
             if (b.Analysis.AlreadyInstafaded)
-                throw new InstafadeException("이미 잔상 제거가 적용된 스킨입니다. 원래 스킨으로 다시 시도해 주세요.");
+                throw new InstafadeException(L.T("이미 잔상 제거가 적용된 스킨입니다. 원래 스킨으로 다시 시도해 주세요.", "This skin already has instafade. Please try again with the original skin."));
 
             string outPath = MakeOutputPath(src, options);
-            progress?.Report("새 .osk 파일을 만드는 중…");
+            progress?.Report(L.T("새 .osk 파일을 만드는 중…", "Creating the new .osk file…"));
             WriteOsk(src, b.Overrides, outPath);
 
-            progress?.Report("결과를 점검하는 중…");
+            progress?.Report(L.T("결과를 점검하는 중…", "Checking the result…"));
             Verify(outPath, b);
 
-            progress?.Report("완료");
+            progress?.Report(L.T("완료", "Done"));
             return new InstafadeResult
             {
                 OutputPath = outPath,
@@ -122,7 +122,7 @@ public static class InstafadeEngine
     {
         var warnings = new List<string>();
         var ini = SkinIni.Parse(src.ReadOrNull("skin.ini"));
-        if (!src.Exists("skin.ini")) warnings.Add("skin.ini 가 없어 새로 만듭니다.");
+        if (!src.Exists("skin.ini")) warnings.Add(L.T("skin.ini 가 없어 새로 만듭니다.", "skin.ini is missing, so a new one will be created."));
 
         string name = ini.Get("Name", "General") ?? ini.Get("Name") ?? src.BaseName;
         string author = ini.Get("Author", "General") ?? ini.Get("Author") ?? "";
@@ -131,7 +131,7 @@ public static class InstafadeEngine
         var colours = ini.GetComboColours();
         Rgb color = opt.CircleColor ?? (colours.Count > 0 ? colours[0] : DefaultCombo1);
 
-        progress?.Report("서클 그림을 찾는 중…");
+        progress?.Report(L.T("서클 그림을 찾는 중…", "Looking for hit circle images…"));
         var resolver = new ImageResolver(src, warnings);
         var hcR = resolver.Resolve("hitcircle", animatable: false);
         var ovR = resolver.Resolve("hitcircleoverlay", animatable: true);
@@ -144,7 +144,7 @@ public static class InstafadeEngine
             if (r == null) { ownNumbers = false; numbers[i] = Fallbacks.Digit(i); }
             else numbers[i] = r.Hd;
         }
-        if (!ownNumbers) warnings.Add($"서클 숫자 그림({prefix}-0~9) 중 없는 것이 있어 기본 글꼴로 대신 그립니다.");
+        if (!ownNumbers) warnings.Add(L.T($"서클 숫자 그림({prefix}-0~9) 중 없는 것이 있어 기본 글꼴로 대신 그립니다.", $"Some hit circle numbers ({prefix}-0 to 9) are missing, so a default font is used instead."));
 
         bool already = ini.ContainsText(Marker) ||
                        (hcR != null && ovR != null && hcR.Hd.IsFullyTransparent() && ovR.Hd.IsFullyTransparent()
@@ -152,11 +152,11 @@ public static class InstafadeEngine
 
         RgbaImage hc = hcR?.Hd ?? Fallbacks.HitCircle();
         RgbaImage ov = ovR?.Hd ?? Fallbacks.HitCircleOverlay();
-        if (hcR == null) warnings.Add("hitcircle 그림이 없어 기본 모양으로 대신합니다.");
-        if (ovR == null) warnings.Add("hitcircleoverlay 그림이 없어 기본 모양으로 대신합니다.");
+        if (hcR == null) warnings.Add(L.T("hitcircle 그림이 없어 기본 모양으로 대신합니다.", "The hitcircle image is missing, so a default one is used instead."));
+        if (ovR == null) warnings.Add(L.T("hitcircleoverlay 그림이 없어 기본 모양으로 대신합니다.", "The hitcircleoverlay image is missing, so a default one is used instead."));
 
         // --- 서클 합치기 ---
-        progress?.Report("서클과 숫자를 합치는 중…");
+        progress?.Report(L.T("서클과 숫자를 합치는 중…", "Merging circles and numbers…"));
         var tinted = hc.Tinted(color);
         static int S(int v) => Math.Max(1, (int)Math.Round(v * 1.25, MidpointRounding.AwayFromZero));
         var bigHc = tinted.Resize(S(tinted.Width), S(tinted.Height));
@@ -234,7 +234,7 @@ public static class InstafadeEngine
         SavePair(new RgbaImage(cw, ch), $"{prefix}-0"); // 10, 20… 에서 서클이 한 번만 보이게
 
         // --- 잔상이 생기는 그림을 투명하게 ---
-        progress?.Report("잔상 그림을 지우는 중…");
+        progress?.Report(L.T("잔상 그림을 지우는 중…", "Removing the fade-out images…"));
         foreach (var n in ClearAlways)
         {
             ov_[$"{n}.png"] = TransparentPng;
@@ -358,13 +358,13 @@ public static class InstafadeEngine
         {
             using var check = SkinSource.Open(outPath);
             var one = RgbaImage.Decode(check.Read($"{b.Prefix}-1@2x.png"));
-            if (one.Width != b.CanvasW || one.Height != b.CanvasH) problem = "숫자 그림 크기가 맞지 않습니다.";
-            else if (!RgbaImage.Decode(check.Read("hitcircle.png")).IsFullyTransparent()) problem = "hitcircle 이 투명하지 않습니다.";
-            else if (!RgbaImage.Decode(check.Read($"{b.Prefix}-0.png")).IsFullyTransparent()) problem = "0 숫자 그림이 투명하지 않습니다.";
+            if (one.Width != b.CanvasW || one.Height != b.CanvasH) problem = L.T("숫자 그림 크기가 맞지 않습니다.", "The number image has the wrong size.");
+            else if (!RgbaImage.Decode(check.Read("hitcircle.png")).IsFullyTransparent()) problem = L.T("hitcircle 이 투명하지 않습니다.", "hitcircle is not transparent.");
+            else if (!RgbaImage.Decode(check.Read($"{b.Prefix}-0.png")).IsFullyTransparent()) problem = L.T("0 숫자 그림이 투명하지 않습니다.", "The number 0 image is not transparent.");
             else
             {
                 var ini = SkinIni.Parse(check.Read("skin.ini"));
-                if (!ini.ContainsText(Marker) || ini.Get("HitCircleOverlap") != b.Overlap.ToString()) problem = "skin.ini 가 올바르게 저장되지 않았습니다.";
+                if (!ini.ContainsText(Marker) || ini.Get("HitCircleOverlap") != b.Overlap.ToString()) problem = L.T("skin.ini 가 올바르게 저장되지 않았습니다.", "skin.ini was not saved correctly.");
             }
         }
         catch (Exception ex)
@@ -374,7 +374,7 @@ public static class InstafadeEngine
         if (problem != null)
         {
             try { File.Delete(outPath); } catch { /* 무시 */ }
-            throw new InstafadeException("결과 점검에 실패해 파일을 지웠습니다: " + problem);
+            throw new InstafadeException(L.T("결과 점검에 실패해 파일을 지웠습니다: ", "The result failed the check, so the file was deleted: ") + problem);
         }
     }
 }

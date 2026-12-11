@@ -2,6 +2,10 @@
 
 osu!(stable) 스킨에서 **서클을 친 뒤 퍼지면서 남는 잔상**을 버튼 하나로 없애 주는 Windows 프로그램입니다.
 
+> **English:** A Windows app that removes the hit circle fade-out from osu!(stable) skins with one click.
+> Download the exe from **[Releases](../../releases/latest)**, drop in an `.osk` file or skin folder, click **Remove fade-out**, then **Import into osu!**.
+> No installation needed. You can switch between English and Korean at the top right of the window.
+
 ## 다운로드
 **[Releases](../../releases/latest)** 에서 `osu-Instafade-by-LTH.exe` 를 받으세요.
 - 설치 필요 없음 (실행 환경이 exe 안에 모두 들어 있음)
@@ -16,6 +20,9 @@ osu!(stable) 스킨에서 **서클을 친 뒤 퍼지면서 남는 잔상**을 �
 5. 원본 스킨이 더 필요 없으면 **[원본 지우기 (휴지통으로)]**, 남기려면 **[원본 그대로 두기]**
 
 원본 스킨은 직접 지우기를 고르기 전까지 바뀌지 않습니다. 지워도 휴지통에서 되살릴 수 있습니다.
+
+### 언어 바꾸기
+창 오른쪽 위에서 **한국어 / English** 를 고를 수 있습니다. 처음에는 Windows 언어를 따르고, 고른 언어는 다음 실행 때도 기억합니다.
 
 ## 원리
 osu!는 서클을 치면 서클 그림(`hitcircle`, `hitcircleoverlay`)은 퍼지며 천천히 사라지지만, 서클 위 숫자 그림(`default-1~9`)은 바로 사라집니다.

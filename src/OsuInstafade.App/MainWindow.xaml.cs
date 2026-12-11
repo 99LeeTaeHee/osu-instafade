@@ -29,12 +29,13 @@ public partial class MainWindow : FluentWindow
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private PreviewScene? _before, _after;
 
-    private static readonly InstalledSkin Placeholder = new("osu! 스킨 목록에서 고르기", "");
-
     public MainWindow(string[] args)
     {
         InitializeComponent();
         ResultList.ItemsSource = _results;
+        LanguageBox.SelectedIndex = (int)L.Current;
+        LanguageBox.SelectionChanged += OnLanguageChanged;
+        UpdateRunButtonText();
         var v = Assembly.GetExecutingAssembly().GetName().Version;
         VersionText.Text = $"osu! Instafade v{v?.Major}.{v?.Minor}.{v?.Build} · by LTH";
         Loaded += async (_, _) =>
@@ -57,8 +58,10 @@ public partial class MainWindow : FluentWindow
         bool osuFound = OsuLocator.FindSkinsFolders().Count > 0;
         var items = new List<InstalledSkin>
         {
-            skins.Count > 0 ? Placeholder
-                : new InstalledSkin(osuFound ? "osu!에 설치된 스킨 없음" : "osu! 설치를 찾지 못함", "")
+            new InstalledSkin(
+                skins.Count > 0 ? L.T("osu! 스킨 목록에서 고르기", "Pick an installed osu! skin")
+                : osuFound ? L.T("osu!에 설치된 스킨 없음", "No skins installed in osu!")
+                : L.T("osu! 설치를 찾지 못함", "osu! installation not found"), "")
         };
         items.AddRange(skins);
         InstalledSkins.ItemsSource = items;
@@ -77,8 +80,8 @@ public partial class MainWindow : FluentWindow
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "osu! 스킨 파일 선택",
-            Filter = "osu! 스킨 (*.osk;*.zip)|*.osk;*.zip|모든 파일 (*.*)|*.*",
+            Title = L.T("osu! 스킨 파일 선택", "Choose osu! skin files"),
+            Filter = L.T("osu! 스킨 (*.osk;*.zip)|*.osk;*.zip|모든 파일 (*.*)|*.*", "osu! skins (*.osk;*.zip)|*.osk;*.zip|All files (*.*)|*.*"),
             Multiselect = true,
         };
         if (dlg.ShowDialog(this) == true) await LoadInputsAsync(dlg.FileNames);
@@ -88,7 +91,7 @@ public partial class MainWindow : FluentWindow
     {
         var dlg = new Microsoft.Win32.OpenFolderDialog
         {
-            Title = "osu! 스킨 폴더 선택",
+            Title = L.T("osu! 스킨 폴더 선택", "Choose osu! skin folders"),
             Multiselect = true,
         };
         var skinsDir = OsuLocator.FindSkinsFolders().FirstOrDefault();
@@ -124,7 +127,7 @@ public partial class MainWindow : FluentWindow
         SkinCard.Visibility = Visibility.Collapsed;
         NoticeBar.IsOpen = false;
         RunButton.IsEnabled = false;
-        RunButtonText.Text = "잔상 제거하기";
+        UpdateRunButtonText();
         _before = _after = null;
     }
 
@@ -144,7 +147,8 @@ public partial class MainWindow : FluentWindow
         }
         if (valid.Count == 0)
         {
-            ShowNotice(InfoBarSeverity.Error, "스킨이 아닙니다", ".osk 파일이나 스킨 폴더만 넣을 수 있습니다." +
+            ShowNotice(InfoBarSeverity.Error, () => L.T("스킨이 아닙니다", "Not a skin"),
+                () => L.T(".osk 파일이나 스킨 폴더만 넣을 수 있습니다.", "Only .osk files and skin folders can be added.") +
                 (rejected.Count > 0 ? $" ({string.Join(", ", rejected)})" : ""));
             return;
         }
@@ -155,7 +159,7 @@ public partial class MainWindow : FluentWindow
         SkinCard.Visibility = Visibility.Visible;
         QueueList.Visibility = _inputs.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         QueueList.ItemsSource = _inputs.Select((p, i) => $"{i + 1}. {Path.GetFileName(p.TrimEnd('\\', '/'))}").ToList();
-        RunButtonText.Text = _inputs.Count > 1 ? $"잔상 제거하기 ({_inputs.Count}개)" : "잔상 제거하기";
+        UpdateRunButtonText();
         await RefreshAnalysisAsync();
     }
 
@@ -177,7 +181,7 @@ public partial class MainWindow : FluentWindow
         string path = _inputs[0];
         var opts = CurrentOptions();
         SkinName.Text = Path.GetFileName(path.TrimEnd('\\', '/'));
-        SkinInfo.Text = "스킨을 살펴보는 중…";
+        SkinInfo.Text = L.T("스킨을 살펴보는 중…", "Looking at the skin…");
         SkinPath.Text = path;
         RunButton.IsEnabled = false;
 
@@ -190,8 +194,8 @@ public partial class MainWindow : FluentWindow
         {
             if (ver != _analysisVersion) return;
             _analysis = null;
-            SkinInfo.Text = "이 스킨을 읽을 수 없습니다.";
-            ShowNotice(InfoBarSeverity.Error, "스킨을 읽을 수 없습니다", FriendlyError(ex));
+            SkinInfo.Text = L.T("이 스킨을 읽을 수 없습니다.", "This skin could not be read.");
+            ShowNotice(InfoBarSeverity.Error, () => L.T("스킨을 읽을 수 없습니다", "Could not read the skin"), () => FriendlyError(ex));
             RunButton.IsEnabled = _inputs.Count > 1; // 여러 개면 나머지는 처리 가능
             return;
         }
@@ -200,11 +204,11 @@ public partial class MainWindow : FluentWindow
 
         SkinName.Text = string.IsNullOrWhiteSpace(a.Name) ? a.BaseName : a.Name;
         var info = new List<string>();
-        if (!string.IsNullOrWhiteSpace(a.Author)) info.Add($"제작: {a.Author}");
-        info.Add(a.IsHd ? "고화질(@2x)" : "일반 화질");
-        info.Add(a.HasOwnNumbers ? "숫자 그림 있음" : "숫자 그림 없음");
-        if (a.OverlayAnimated) info.Add("움직이는 테두리");
-        info.Add(a.IsArchive ? ".osk 파일" : "스킨 폴더");
+        if (!string.IsNullOrWhiteSpace(a.Author)) info.Add(L.T($"제작: {a.Author}", $"By {a.Author}"));
+        info.Add(a.IsHd ? L.T("고화질(@2x)", "HD (@2x)") : L.T("일반 화질", "SD"));
+        info.Add(a.HasOwnNumbers ? L.T("숫자 그림 있음", "Has number images") : L.T("숫자 그림 없음", "No number images"));
+        if (a.OverlayAnimated) info.Add(L.T("움직이는 테두리", "Animated overlay"));
+        info.Add(a.IsArchive ? L.T(".osk 파일", ".osk file") : L.T("스킨 폴더", "Skin folder"));
         SkinInfo.Text = string.Join(" · ", info);
 
         BuildSwatches(a);
@@ -212,13 +216,14 @@ public partial class MainWindow : FluentWindow
 
         // 알림
         if (a.AlreadyInstafaded)
-            ShowNotice(InfoBarSeverity.Error, "이미 잔상 제거가 적용된 스킨입니다", "원래 스킨으로 다시 시도해 주세요.");
+            ShowNotice(InfoBarSeverity.Error, () => L.T("이미 잔상 제거가 적용된 스킨입니다", "This skin already has instafade"),
+                () => L.T("원래 스킨으로 다시 시도해 주세요.", "Please try again with the original skin."));
         else
         {
             var msgs = new List<string>();
-            if (a.ComboCounterBroken && ComboFixToggle.IsChecked == true) msgs.Add("왼쪽 아래 콤보 숫자가 안 보이는 스킨이라 함께 고칩니다.");
+            if (a.ComboCounterBroken && ComboFixToggle.IsChecked == true) msgs.Add(L.T("왼쪽 아래 콤보 숫자가 안 보이는 스킨이라 함께 고칩니다.", "The combo counter is invisible in this skin, so it will be fixed too."));
             msgs.AddRange(a.Warnings);
-            if (msgs.Count > 0) ShowNotice(InfoBarSeverity.Informational, "참고", string.Join("\n", msgs));
+            if (msgs.Count > 0) ShowNotice(InfoBarSeverity.Informational, () => L.T("참고", "Note"), () => string.Join("\n", msgs));
             else NoticeBar.IsOpen = false;
         }
         RunButton.IsEnabled = !_busy && (!a.AlreadyInstafaded || _inputs.Count > 1);
@@ -287,7 +292,8 @@ public partial class MainWindow : FluentWindow
     {
         if (!Rgb.TryParse(CustomColorBox.Text, out var c))
         {
-            ShowNotice(InfoBarSeverity.Warning, "색을 알아볼 수 없습니다", "#FF66AA 또는 255,102,170 처럼 입력해 주세요.");
+            ShowNotice(InfoBarSeverity.Warning, () => L.T("색을 알아볼 수 없습니다", "Color not recognized"),
+                () => L.T("#FF66AA 또는 255,102,170 처럼 입력해 주세요.", "Enter it like #FF66AA or 255,102,170."));
             return;
         }
         _customColor = c;
@@ -308,7 +314,7 @@ public partial class MainWindow : FluentWindow
 
     private void OnPickOutputDir(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "결과 .osk 를 저장할 폴더" };
+        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = L.T("결과 .osk 를 저장할 폴더", "Folder to save the new .osk in") };
         if (dlg.ShowDialog(this) == true)
         {
             _outputDir = dlg.FolderName;
@@ -319,7 +325,7 @@ public partial class MainWindow : FluentWindow
     private void OnResetOutputDir(object sender, RoutedEventArgs e)
     {
         _outputDir = null;
-        OutputDirText.Text = "원본과 같은 폴더";
+        OutputDirText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "T.SameFolder");
     }
 
     // ================= 실행 =================
@@ -328,6 +334,7 @@ public partial class MainWindow : FluentWindow
     {
         if (_busy || _inputs.Count == 0) return;
         _busy = true;
+        LanguageBox.IsEnabled = false;
         RunButton.IsEnabled = false;
         BusyPanel.Visibility = Visibility.Visible;
         _results.Clear();
@@ -344,23 +351,27 @@ public partial class MainWindow : FluentWindow
                 try
                 {
                     var r = await Task.Run(() => InstafadeEngine.Run(input, opts, progress));
-                    var details = new List<string>
-                    {
-                        $"저장 위치: {Path.GetDirectoryName(r.OutputPath)}",
-                        $"서클 색 {r.Analysis.CircleColor.ToHex()} · 숫자 그림 {r.NumberImageWidthHd}×{r.NumberImageHeightHd}(고화질)",
-                    };
-                    if (r.ComboCounterFixed) details.Add("콤보 카운터 숫자도 고쳤습니다.");
-                    _results.Add(ResultItem.Success($"완료: {Path.GetFileName(r.OutputPath)}", string.Join("\n", details), r.OutputPath, input));
+                    // 언어를 바꾸면 다시 만들 수 있게 필요한 값만 남겨 둠
+                    string outPath = r.OutputPath, hex = r.Analysis.CircleColor.ToHex();
+                    int nw = r.NumberImageWidthHd, nh = r.NumberImageHeightHd;
+                    bool comboFixed = r.ComboCounterFixed;
+                    _results.Add(ResultItem.Success(
+                        () => L.T("완료: ", "Done: ") + Path.GetFileName(outPath),
+                        () => L.T($"저장 위치: {Path.GetDirectoryName(outPath)}\n서클 색 {hex} · 숫자 그림 {nw}×{nh}(고화질)",
+                                  $"Saved in: {Path.GetDirectoryName(outPath)}\nCircle color {hex} · Number images {nw}×{nh} (HD)")
+                              + (comboFixed ? "\n" + L.T("콤보 카운터 숫자도 고쳤습니다.", "The combo counter numbers were fixed too.") : ""),
+                        outPath, input));
                 }
                 catch (Exception ex)
                 {
-                    _results.Add(ResultItem.Failure($"실패: {label}", FriendlyError(ex)));
+                    _results.Add(ResultItem.Failure(() => L.T("실패: ", "Failed: ") + label, () => FriendlyError(ex)));
                 }
             }
         }
         finally
         {
             _busy = false;
+            LanguageBox.IsEnabled = true;
             BusyPanel.Visibility = Visibility.Collapsed;
             RunButton.IsEnabled = _inputs.Count > 0 && (_analysis == null || !_analysis.AlreadyInstafaded || _inputs.Count > 1);
         }
@@ -375,8 +386,9 @@ public partial class MainWindow : FluentWindow
         }
         catch (Win32Exception)
         {
-            ShowNotice(InfoBarSeverity.Warning, "osu!로 열 수 없습니다",
-                "이 PC에서 .osk 파일이 osu!와 연결되어 있지 않습니다. 만든 .osk 파일을 osu! 창에 직접 끌어다 놓아 주세요.");
+            ShowNotice(InfoBarSeverity.Warning, () => L.T("osu!로 열 수 없습니다", "Could not open in osu!"),
+                () => L.T("이 PC에서 .osk 파일이 osu!와 연결되어 있지 않습니다. 만든 .osk 파일을 osu! 창에 직접 끌어다 놓아 주세요.",
+                    "On this PC, .osk files are not linked to osu!. Please drag the new .osk file into the osu! window."));
         }
     }
 
@@ -386,16 +398,16 @@ public partial class MainWindow : FluentWindow
         bool isFolder = Directory.Exists(src);
         if (!isFolder && !File.Exists(src))
         {
-            item.OriginalStatus = "원본이 이미 없습니다.";
+            item.SetOriginalStatus(() => L.T("원본이 이미 없습니다.", "The original is already gone."));
             return;
         }
         bool inOsuSkins = OsuLocator.FindSkinsFolders().Any(d =>
             Path.GetFullPath(src).StartsWith(Path.GetFullPath(d).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
 
-        string msg = $"원본 스킨을 휴지통으로 옮길까요?\n\n{src}\n\n" +
-                     (inOsuSkins ? "osu!에 설치된 스킨 목록에서도 사라집니다.\n" : "") +
-                     "휴지통에서 다시 꺼낼 수 있습니다.";
-        if (System.Windows.MessageBox.Show(this, msg, "원본 지우기", System.Windows.MessageBoxButton.YesNo, MessageBoxImage.Question, System.Windows.MessageBoxResult.No)
+        string msg = L.T("원본 스킨을 휴지통으로 옮길까요?", "Move the original skin to the Recycle Bin?") + $"\n\n{src}\n\n" +
+                     (inOsuSkins ? L.T("osu!에 설치된 스킨 목록에서도 사라집니다.\n", "It will also disappear from your osu! skin list.\n") : "") +
+                     L.T("휴지통에서 다시 꺼낼 수 있습니다.", "You can restore it from the Recycle Bin.");
+        if (System.Windows.MessageBox.Show(this, msg, L.T("원본 지우기", "Delete original"), System.Windows.MessageBoxButton.YesNo, MessageBoxImage.Question, System.Windows.MessageBoxResult.No)
             != System.Windows.MessageBoxResult.Yes) return;
 
         bool ok;
@@ -404,21 +416,23 @@ public partial class MainWindow : FluentWindow
 
         if (ok)
         {
-            item.OriginalStatus = $"원본을 휴지통으로 옮겼습니다. (휴지통에서 되살릴 수 있습니다)";
+            item.SetOriginalStatus(() => L.T("원본을 휴지통으로 옮겼습니다. (휴지통에서 되살릴 수 있습니다)",
+                "The original was moved to the Recycle Bin. (You can restore it from there.)"));
             // 지운 원본이 선택 목록에 있으면 빼기
             _inputs.RemoveAll(p => string.Equals(Path.GetFullPath(p).TrimEnd('\\'), Path.GetFullPath(src).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
             if (_inputs.Count == 0) OnClearInputs(this, new RoutedEventArgs());
         }
         else
         {
-            ShowNotice(InfoBarSeverity.Warning, "원본을 지우지 못했습니다",
-                "다른 프로그램(osu! 등)이 이 스킨을 쓰고 있지 않은지 확인한 뒤 다시 시도해 주세요.");
+            ShowNotice(InfoBarSeverity.Warning, () => L.T("원본을 지우지 못했습니다", "Could not delete the original"),
+                () => L.T("다른 프로그램(osu! 등)이 이 스킨을 쓰고 있지 않은지 확인한 뒤 다시 시도해 주세요.",
+                    "Make sure no other program (such as osu!) is using this skin, then try again."));
         }
     }
 
     private void OnKeepOriginal(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is ResultItem item) item.OriginalStatus = "원본 스킨을 그대로 두었습니다.";
+        if ((sender as FrameworkElement)?.Tag is ResultItem item) item.SetOriginalStatus(() => L.T("원본 스킨을 그대로 두었습니다.", "The original skin was kept."));
     }
 
     private void OnOpenFolder(object sender, RoutedEventArgs e)
@@ -475,30 +489,62 @@ public partial class MainWindow : FluentWindow
         }
     }
 
+    // ================= 언어 =================
+
+    private async void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var language = (AppLanguage)LanguageBox.SelectedIndex;
+        if (language == L.Current) return;
+        L.Current = language;
+        LanguageSetting.Save(language);
+
+        // 이미 화면에 나와 있는 문구도 모두 새 언어로
+        UiText.Apply();
+        UpdateRunButtonText();
+        foreach (var r in _results) r.RefreshTexts();
+        if (NoticeBar.IsOpen && _noticeTitle != null && _noticeMessage != null)
+        {
+            NoticeBar.Title = _noticeTitle();
+            NoticeBar.Message = _noticeMessage();
+        }
+        await LoadInstalledSkinsAsync();
+        await RefreshAnalysisAsync();
+    }
+
+    private void UpdateRunButtonText() => RunButtonText.Text =
+        L.T("잔상 제거하기", "Remove fade-out") + (_inputs.Count > 1 ? L.T($" ({_inputs.Count}개)", $" ({_inputs.Count} skins)") : "");
+
     // ================= 도우미 =================
 
-    private void ShowNotice(InfoBarSeverity severity, string title, string message)
+    private Func<string>? _noticeTitle, _noticeMessage;
+
+    private void ShowNotice(InfoBarSeverity severity, Func<string> title, Func<string> message)
     {
+        _noticeTitle = title;
+        _noticeMessage = message;
         NoticeBar.Severity = severity;
-        NoticeBar.Title = title;
-        NoticeBar.Message = message;
+        NoticeBar.Title = title();
+        NoticeBar.Message = message();
         NoticeBar.IsOpen = true;
     }
 
     private static string FriendlyError(Exception ex) => ex switch
     {
         InstafadeException ie => ie.Message,
-        UnauthorizedAccessException => "파일에 접근할 권한이 없습니다. 다른 저장 위치를 골라 보세요.",
-        IOException io => "파일을 읽거나 쓰는 중 문제가 생겼습니다. 다른 프로그램(osu! 등)이 파일을 쓰고 있지 않은지 확인해 주세요.\n(" + io.Message + ")",
-        _ => "처리 중 문제가 생겼습니다: " + ex.Message,
+        UnauthorizedAccessException => L.T("파일에 접근할 권한이 없습니다. 다른 저장 위치를 골라 보세요.", "No permission to access the file. Try another save location."),
+        IOException io => L.T("파일을 읽거나 쓰는 중 문제가 생겼습니다. 다른 프로그램(osu! 등)이 파일을 쓰고 있지 않은지 확인해 주세요.",
+            "There was a problem reading or writing a file. Make sure no other program (such as osu!) is using it.") + "\n(" + io.Message + ")",
+        _ => L.T("처리 중 문제가 생겼습니다: ", "Something went wrong: ") + ex.Message,
     };
 }
 
 /// <summary>결과 목록 한 줄</summary>
 public sealed class ResultItem : INotifyPropertyChanged
 {
-    public required string Title { get; init; }
-    public required string Message { get; init; }
+    public required Func<string> TitleText { get; init; }
+    public required Func<string> MessageText { get; init; }
+    public string Title => TitleText();
+    public string Message => MessageText();
     public string? Path { get; init; }
     /// <summary>원본 스킨(.osk 파일 또는 폴더) 경로</summary>
     public string? SourcePath { get; init; }
@@ -506,34 +552,34 @@ public sealed class ResultItem : INotifyPropertyChanged
     public Brush IconBrush { get; init; } = Brushes.White;
     public Visibility ButtonsVisibility => Path != null ? Visibility.Visible : Visibility.Collapsed;
 
-    private string? _originalStatus;
+    private Func<string>? _originalStatus;
     /// <summary>원본을 지웠거나 두기로 한 뒤 보여 줄 문구 (null 이면 아직 선택 전)</summary>
-    public string? OriginalStatus
+    public string? OriginalStatus => _originalStatus?.Invoke();
+
+    public void SetOriginalStatus(Func<string> text)
     {
-        get => _originalStatus;
-        set
-        {
-            _originalStatus = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(OriginalStatus)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(OriginalChoiceVisibility)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(OriginalStatusVisibility)));
-        }
+        _originalStatus = text;
+        RefreshTexts();
     }
+
+    /// <summary>문구를 화면에 다시 표시한다 (빈 이름 = 모든 속성).</summary>
+    public void RefreshTexts() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+
     public Visibility OriginalSectionVisibility => Path != null && SourcePath != null ? Visibility.Visible : Visibility.Collapsed;
     public Visibility OriginalChoiceVisibility => _originalStatus == null ? Visibility.Visible : Visibility.Collapsed;
     public Visibility OriginalStatusVisibility => _originalStatus != null ? Visibility.Visible : Visibility.Collapsed;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public static ResultItem Success(string title, string message, string path, string sourcePath) => new()
+    public static ResultItem Success(Func<string> title, Func<string> message, string path, string sourcePath) => new()
     {
-        Title = title, Message = message, Path = path, SourcePath = sourcePath, Icon = SymbolRegular.CheckmarkCircle24,
+        TitleText = title, MessageText = message, Path = path, SourcePath = sourcePath, Icon = SymbolRegular.CheckmarkCircle24,
         IconBrush = new SolidColorBrush(Color.FromRgb(0x6C, 0xCB, 0x5F)),
     };
 
-    public static ResultItem Failure(string title, string message) => new()
+    public static ResultItem Failure(Func<string> title, Func<string> message) => new()
     {
-        Title = title, Message = message, Icon = SymbolRegular.ErrorCircle24,
+        TitleText = title, MessageText = message, Icon = SymbolRegular.ErrorCircle24,
         IconBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0x6B, 0x6B)),
     };
 }
